@@ -32,6 +32,7 @@ File ini aturan kerja untuk setiap agent (AI maupun manusia) yang mengerjakan fo
 - **Absensi**: satu sesi = guru + mapel + tanggal + rentang jam ke-, bisa multi-kelas (`absensi_kelas`). Cek bentrok ada di `Absensi::bentrok()`. Jurnal selalu menempel ke absensi (1:1).
 - **Tampilan**: pakai kelas komponen di `resources/css/app.css` (`card`, `btn btn-primary|btn-light|btn-danger`, `btn-sm`, `input`, `label`, `badge`, `th`, `td`), layout `layouts.app` (`@section('title'|'subtitle'|'actions'|'content')`), dan ikon `@include('partials.icon', ['name' => ...])`. Halaman baru meniru halaman yang sudah ada.
 - **Tahun ajaran**: kelas menempel ke `tahun_ajaran` (nama unik per tahun). Daftar kelas untuk input baru pakai `Kelas::aktif()`, pilihan lintas tahun pakai `Kelas::opsi()`. `absensi_siswa.kelas_id` adalah snapshot kelas saat absen: rekap per kelas memakai kolom itu, bukan `siswa.kelas_id`.
+- **Alat ajar**: file disimpan di disk `config('filesystems.alat_ajar')` (`AlatAjar::disk()`: `local` saat dev, `r2` di produksi). Upload selalu langsung dari browser lewat URL bertanda tangan (batas request Vercel 4,5 MB), jangan lewat form PHP.
 - Test di `tests/Feature/` (SQLite in-memory). Logika baru yang tidak sepele wajib punya test.
 - Jangan menambah dependency tanpa alasan. Kalau terpaksa, catat di `history.log`.
 

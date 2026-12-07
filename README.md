@@ -29,6 +29,8 @@ Di server lain jalankan manual (aman diulang, tidak dobel): `php artisan db:seed
 - **Laporan (admin)**: rekap kehadiran per kelas/per siswa dan rekap jurnal per guru, export Excel dan cetak/PDF.
 - **Import siswa**: Data Siswa → Import Excel (.xlsx/.csv), ada template. NIS yang sudah ada diperbarui.
 - **Ganti password**: ikon kunci di bawah sidebar.
+- **Alat ajar**: admin menentukan dokumen wajib per tahun ajaran (Master Data → Alat Ajar, bisa "Salin dari Tahun Lalu"). Guru upload
+  di menu Alat Ajar (satu file per dokumen, upload ulang mengganti). Admin melihat kelengkapan dan mengunduh file di Rekap Alat Ajar.
 - **Tahun ajaran**: satu tahun aktif (badge di sidebar); semester Ganjil/Genap dihitung dari tanggal. Ganti tahun: Tahun Ajaran →
   Tambah (tidak aktif) → Naikkan Kelas (X→XI, XI→XII, XII lulus/nonaktif, tahun baru jadi aktif) → import siswa baru kelas X.
   Rekap bisa difilter per tahun ajaran dan semester; riwayat tahun lalu tetap memakai kelas siswa saat absen.
@@ -75,14 +77,20 @@ Aset (`public/build`) dibangun **lokal** dan **di-commit** (tidak di `.gitignore
    `MYSQL_ATTR_SSL_VERIFY_SERVER_CERT=false` dibutuhkan karena sertifikat bawaan MySQL self-signed dan namanya tidak cocok dengan host.
    Koneksi tetap terenkripsi, tapi identitas server tidak diverifikasi. Untuk verifikasi penuh, pasang sertifikat ber-hostname (mis. Let's Encrypt) di MySQL lalu set `true`.
 
-2. **Environment variable**: semua ada di `.env.production` (tidak ikut terupload/ter-commit). Isi nilai `GANTI-...`,
+2. **Cloudflare R2** (file alat ajar): bucket privat (matikan Public Development URL dan custom domain), buat API token
+   Object Read & Write khusus bucket itu, lalu isi `R2_*` di `.env.production`. Browser mengupload langsung ke R2, jadi bucket
+   perlu CORS (R2 → bucket → Settings → CORS policy):
+   ```json
+   [{"AllowedOrigins": ["https://sijurnal.satcloud.tech"], "AllowedMethods": ["PUT", "GET"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600}]
+   ```
+3. **Environment variable**: semua ada di `.env.production` (tidak ikut terupload/ter-commit). Isi nilai `GANTI-...`,
    lalu di Vercel buka Project → Settings → Environment Variables → Import .env, environment Production.
    `env` di `vercel.json` tidak dipakai karena sudah legacy di Vercel. File `database/certs/mysql-ca.pem` harus ada sebelum deploy.
    Membuat ulang `APP_KEY`: `php artisan key:generate --show`. Jangan ganti key setelah aplikasi dipakai, karena session lama jadi tidak valid.
 
-3. **Deploy**: push ke GitHub (project Vercel terhubung ke repo), atau `npm run deploy` (build aset lalu `vercel deploy --prod`; pertama kali akan diminta login & link project). Node project harus 22.x (sudah di `package.json` `engines`).
+4. **Deploy**: push ke GitHub (project Vercel terhubung ke repo), atau `npm run deploy` (build aset lalu `vercel deploy --prod`; pertama kali akan diminta login & link project). Node project harus 22.x (sudah di `package.json` `engines`).
 
-4. Login `admin` / `password`, langsung ganti password (ikon kunci).
+5. Login `admin` / `password`, langsung ganti password (ikon kunci).
 
 Koneksi MySQL gagal setelah `DB_TIMEOUT` detik (default 5) bila VPS tidak terjangkau, jadi muncul halaman error, bukan halaman kosong. Cek Logs deployment di Vercel.
 

@@ -12,7 +12,7 @@ Aturan pakai ada di `agent.md`. Setiap item yang selesai juga dicatat di `histor
   - kelas menempel ke tahun ajaran; absensi_siswa menyimpan kelas siswa saat absen (riwayat tetap benar setelah naik kelas)
   - langkah "Naikkan kelas": X→XI, XI→XII, XII→lulus (nonaktif); siswa baru lewat Import Excel
   - rekap bisa difilter per tahun ajaran/semester (menyelesaikan catatan B1 soal kelas siswa saat ini)
-- [ ] **A5. Alat ajar = dokumen wajib upload** (menggantikan konsep "indikator alat ajar"; tergantung A3). Keputusan user 2026-12-07:
+- [x] **A5. Alat ajar = dokumen wajib upload** (menggantikan konsep "indikator alat ajar"; tergantung A3). Keputusan user 2026-12-07:
   - admin membuat daftar alat ajar per tahun ajaran (nama, keterangan, batas waktu, berlaku: setahun/Ganjil/Genap) + salin dari tahun lalu
   - guru upload **per guru** (bukan per mapel/kelas), **tanpa verifikasi** admin (terupload = selesai)
   - admin: rekap guru × alat ajar (progres, unduh file, siapa yang belum)

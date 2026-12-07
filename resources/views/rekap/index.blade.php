@@ -15,6 +15,7 @@
             @foreach ($tahunList as $id => $nama)<option value="{{ $id }}" @selected($f['tahun'] == $id)>{{ $nama }}</option>@endforeach
         </select>
     </div>
+    @if ($jenis !== 'alat')
     <div>
         <label for="periode" class="label">Periode</label>
         <select id="periode" name="periode" class="input">
@@ -32,6 +33,7 @@
         <input id="sampai" type="date" name="sampai" value="{{ $f['sampai'] }}" class="input" onchange="this.form.periode.value = ''">
         @error('sampai')<p class="mt-1.5 text-sm text-rose-600">{{ $message }}</p>@enderror
     </div>
+    @endif
     @if ($jenis === 'kehadiran')
         @foreach (['kelas' => ['Kelas', 'Semua kelas', $kelasList], 'mapel' => ['Mata pelajaran', 'Semua mapel', $mapelList]] as $name => [$label, $semua, $opsi])
             <div>

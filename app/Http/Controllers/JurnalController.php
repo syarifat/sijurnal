@@ -3,9 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Absensi;
-use App\Models\Indikator;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 /** Jurnal selalu menempel pada satu sesi absensi; tidak bisa dibuat tanpa absensi. */
 class JurnalController extends Controller
@@ -27,9 +25,9 @@ class JurnalController extends Controller
     public function edit(Request $request, Absensi $absensi)
     {
         abort_unless((int) $absensi->guru_id === $request->user()->id, 403);
-        $absensi->load(['mapel', 'kelas', 'jurnal.indikator']);
+        $absensi->load(['mapel', 'kelas', 'jurnal']);
 
-        return view('jurnal.form', ['absensi' => $absensi, 'jurnal' => $absensi->jurnal, 'indikatorList' => Indikator::orderBy('nama')->get()]);
+        return view('jurnal.form', ['absensi' => $absensi, 'jurnal' => $absensi->jurnal]);
     }
 
     public function update(Request $request, Absensi $absensi)
@@ -40,14 +38,9 @@ class JurnalController extends Controller
             'materi' => 'required|string|max:5000',
             'kegiatan' => 'nullable|string|max:5000',
             'catatan' => 'nullable|string|max:5000',
-            'indikator' => 'array',
-            'indikator.*' => 'integer|exists:indikator_alat_ajar,id',
         ], [], ['materi' => 'materi', 'kegiatan' => 'kegiatan pembelajaran']);
 
-        DB::transaction(function () use ($absensi, $data) {
-            $jurnal = $absensi->jurnal()->updateOrCreate([], collect($data)->only(['materi', 'kegiatan', 'catatan'])->all());
-            $jurnal->indikator()->sync($data['indikator'] ?? []);
-        });
+        $absensi->jurnal()->updateOrCreate([], $data);
 
         return redirect()->route('jurnal.index')->with('success', 'Jurnal tersimpan.');
     }

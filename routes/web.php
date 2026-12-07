@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\AbsensiController;
+use App\Http\Controllers\Admin\AlatAjarController as AdminAlatAjarController;
 use App\Http\Controllers\Admin\ImportSiswaController;
 use App\Http\Controllers\Admin\KenaikanKelasController;
 use App\Http\Controllers\Admin\MasterController;
 use App\Http\Controllers\Admin\RekapController;
+use App\Http\Controllers\AlatAjarController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\JurnalController;
@@ -26,6 +28,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/absensi', [AbsensiController::class, 'index'])->name('absensi.index');
     Route::get('/absensi/{absensi}', [AbsensiController::class, 'show'])->whereNumber('absensi')->name('absensi.show');
     Route::delete('/absensi/{absensi}', [AbsensiController::class, 'destroy'])->name('absensi.destroy');
+    Route::get('/alat-ajar/unduh/{upload}', [AlatAjarController::class, 'unduh'])->name('alat-ajar.unduh');
 
     Route::middleware('role:guru')->group(function () {
         Route::get('/absensi/baru', [AbsensiController::class, 'create'])->name('absensi.create');
@@ -36,6 +39,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/jurnal', [JurnalController::class, 'index'])->name('jurnal.index');
         Route::get('/absensi/{absensi}/jurnal', [JurnalController::class, 'edit'])->name('jurnal.edit');
         Route::put('/absensi/{absensi}/jurnal', [JurnalController::class, 'update'])->name('jurnal.update');
+
+        Route::get('/alat-ajar', [AlatAjarController::class, 'index'])->name('alat-ajar.index');
+        Route::post('/alat-ajar/{alatAjar}/url', [AlatAjarController::class, 'url'])->middleware('throttle:30,1')->name('alat-ajar.url');
+        Route::post('/alat-ajar/{alatAjar}', [AlatAjarController::class, 'simpan'])->name('alat-ajar.simpan');
     });
 
     Route::middleware('role:admin')->prefix('admin')->group(function () {
@@ -45,9 +52,11 @@ Route::middleware('auth')->group(function () {
 
         Route::get('naik-kelas', [KenaikanKelasController::class, 'create'])->name('naik-kelas.create');
         Route::post('naik-kelas', [KenaikanKelasController::class, 'store'])->name('naik-kelas.store');
+        Route::post('alat/salin', [AdminAlatAjarController::class, 'salin'])->name('alat-ajar.salin');
 
         Route::get('rekap/kehadiran', [RekapController::class, 'kehadiran'])->name('rekap.kehadiran');
         Route::get('rekap/jurnal', [RekapController::class, 'jurnal'])->name('rekap.jurnal');
+        Route::get('rekap/alat-ajar', [RekapController::class, 'alatAjar'])->name('rekap.alat-ajar');
     });
 
     Route::middleware('role:admin')->prefix('admin')->name('master.')->controller(MasterController::class)

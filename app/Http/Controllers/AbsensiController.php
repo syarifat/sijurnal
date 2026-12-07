@@ -87,7 +87,7 @@ class AbsensiController extends Controller
     public function show(Request $request, Absensi $absensi)
     {
         $this->bolehLihat($request, $absensi);
-        $absensi->load(['guru', 'editor', 'mapel', 'kelas', 'detail.siswa.kelas', 'jurnal.indikator']);
+        $absensi->load(['guru', 'editor', 'mapel', 'kelas', 'detail.siswa.kelas', 'jurnal']);
 
         return view('absensi.show', ['absensi' => $absensi, 'detail' => $absensi->detail->sortBy(['siswa.kelas.nama', 'siswa.nama'])]);
     }

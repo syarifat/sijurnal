@@ -28,6 +28,9 @@ return [
     |
     */
 
+    // Disk file alat ajar: 'r2' di produksi; 'local' saat development (upload lewat URL bertanda tangan Laravel).
+    'alat_ajar' => env('ALAT_AJAR_DISK', 'local'),
+
     'disks' => [
 
         'local' => [
@@ -44,6 +47,19 @@ return [
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',
             'throw' => false,
+            'report' => false,
+        ],
+
+        // Cloudflare R2 (S3-compatible, privat) untuk file alat ajar. CORS bucket harus mengizinkan PUT dari domain aplikasi.
+        'r2' => [
+            'driver' => 's3',
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('R2_BUCKET'),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'throw' => true,
             'report' => false,
         ],
 

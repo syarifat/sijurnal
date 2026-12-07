@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Indikator;
+use App\Models\AlatAjar;
 use App\Models\JamPelajaran;
 use App\Models\Kelas;
 use App\Models\Mapel;
@@ -73,10 +73,14 @@ class MasterController extends Controller
                 'selesai' => ['label' => 'Selesai', 'type' => 'time', 'rules' => 'required|date_format:H:i|after:mulai'],
             ],
         ],
-        'indikator' => [
-            'title' => 'Indikator Alat Ajar', 'model' => Indikator::class, 'order' => 'nama',
+        'alat' => [
+            'title' => 'Alat Ajar', 'model' => AlatAjar::class, 'order' => 'id', 'filter' => 'tahun_ajaran_id', 'filter_default' => [TahunAjaran::class, 'idAktif'],
             'fields' => [
-                'nama' => ['label' => 'Nama Indikator', 'rules' => 'required|string|max:255'],
+                'nama' => ['label' => 'Nama Alat Ajar', 'rules' => 'required|string|max:255|unique:alat_ajar,nama,{id},id,tahun_ajaran_id,{tahun_ajaran_id}', 'hint' => 'Contoh: Kisi-kisi Materi Pertemuan 1–14'],
+                'keterangan' => ['label' => 'Keterangan', 'rules' => 'nullable|string|max:500', 'hint' => 'Petunjuk untuk guru, mis. format atau isi yang diminta.'],
+                'berlaku' => ['label' => 'Berlaku', 'type' => 'select', 'options' => AlatAjar::BERLAKU, 'default' => 'setahun', 'rules' => 'required|in:setahun,ganjil,genap'],
+                'batas' => ['label' => 'Batas Upload', 'type' => 'date', 'rules' => 'nullable|date'],
+                'tahun_ajaran_id' => ['label' => 'Tahun Ajaran', 'type' => 'select', 'options' => TahunAjaran::class, 'default' => [TahunAjaran::class, 'idAktif'], 'rules' => 'required|exists:tahun_ajaran,id'],
             ],
         ],
     ];

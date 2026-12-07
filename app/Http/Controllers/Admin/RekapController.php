@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Absensi;
+use App\Models\AlatAjar;
+use App\Models\AlatAjarUpload;
 use App\Models\AbsensiSiswa;
 use App\Models\Kelas;
 use App\Models\Mapel;
@@ -78,12 +80,12 @@ class RekapController extends Controller
 
         if ($f['guru']) {
             $guru = User::where('role', 'guru')->findOrFail($f['guru']);
-            $sesi = Absensi::with(['mapel', 'kelas', 'jurnal.indikator'])->where('guru_id', $guru->id)
+            $sesi = Absensi::with(['mapel', 'kelas', 'jurnal'])->where('guru_id', $guru->id)
                 ->tap($periode)->orderBy('tanggal')->orderBy('jam_dari')->get();
 
             $tabel = [
                 'judul' => "Jurnal Mengajar {$guru->name}",
-                'kolom' => ['Tanggal', 'Jam', 'Kelas', 'Mapel', 'Materi', 'Kegiatan', 'Alat Ajar', 'Catatan'],
+                'kolom' => ['Tanggal', 'Jam', 'Kelas', 'Mapel', 'Materi', 'Kegiatan', 'Catatan'],
                 'baris' => $sesi->map(fn ($a) => [
                     $a->tanggal->format('d/m/Y'),
                     $a->jam_dari === $a->jam_sampai ? (string) $a->jam_dari : "{$a->jam_dari}-{$a->jam_sampai}",
@@ -91,7 +93,6 @@ class RekapController extends Controller
                     $a->mapel->nama,
                     $a->jurnal?->materi ?? '(jurnal belum diisi)',
                     $a->jurnal?->kegiatan ?? '',
-                    $a->jurnal?->indikator->pluck('nama')->join(', ') ?? '',
                     $a->jurnal?->catatan ?? '',
                 ])->all(),
                 'tautan' => $sesi->map(fn ($a) => route('absensi.show', $a))->all(),
@@ -115,6 +116,55 @@ class RekapController extends Controller
         $tabel['subjudul'] = $this->labelPeriode($f);
 
         return $this->kirim($request, $tabel, $f, 'jurnal', [
+            'guruList' => User::where('role', 'guru')->orderBy('name')->pluck('name', 'id'),
+        ]);
+    }
+
+    /** Kelengkapan upload alat ajar per guru pada satu tahun ajaran; klik guru untuk detail dan unduh file. */
+    public function alatAjar(Request $request)
+    {
+        $f = $this->filter($request, ['guru' => 'nullable|integer|exists:users,id']);
+        $alatList = AlatAjar::where('tahun_ajaran_id', $f['tahun'])->orderBy('id')->get();
+        $upload = AlatAjarUpload::whereIn('alat_ajar_id', $alatList->pluck('id'))->get()->groupBy('guru_id');
+
+        if ($f['guru']) {
+            $guru = User::where('role', 'guru')->findOrFail($f['guru']);
+            $milik = ($upload[$guru->id] ?? collect())->keyBy('alat_ajar_id');
+            $tabel = [
+                'judul' => "Alat Ajar {$guru->name}",
+                'kolom' => ['Alat Ajar', 'Berlaku', 'Batas', 'Status', 'File', 'Diupload'],
+                'baris' => $alatList->map(fn ($a) => [
+                    $a->nama,
+                    AlatAjar::BERLAKU[$a->berlaku] ?? $a->berlaku,
+                    $a->batas?->format('d/m/Y') ?? '',
+                    isset($milik[$a->id]) ? 'Sudah' : 'Belum',
+                    $milik[$a->id]->nama_file ?? '',
+                    isset($milik[$a->id]) ? $milik[$a->id]->updated_at->format('d/m/Y H:i') : '',
+                ])->all(),
+                // Hanya baris yang sudah diupload yang punya tautan unduh.
+                'tautan' => $alatList->values()->filter(fn ($a) => isset($milik[$a->id]))->map(fn ($a) => route('alat-ajar.unduh', $milik[$a->id]))->all(),
+                'petunjuk' => 'Klik nama alat ajar untuk mengunduh file.',
+                'kembali' => route('rekap.alat-ajar', collect($f)->only('tahun')->filter()->all()),
+            ];
+        } else {
+            $guruList = User::where('role', 'guru')->orderBy('name')->get();
+            $tabel = [
+                'judul' => 'Rekap Alat Ajar per Guru',
+                'kolom' => ['Guru', 'Terupload', 'Belum', '% Lengkap', 'Belum Diupload'],
+                'baris' => $guruList->map(function ($g) use ($upload, $alatList) {
+                    $sudah = ($upload[$g->id] ?? collect())->pluck('alat_ajar_id');
+                    $belum = $alatList->whereNotIn('id', $sudah)->pluck('nama');
+
+                    return [$g->name, $sudah->count(), $belum->count(), $alatList->count() ? round($sudah->count() / $alatList->count() * 100, 1) : 0, $belum->join(', ')];
+                })->all(),
+                'tautan' => $guruList->map(fn ($g) => route('rekap.alat-ajar', ['guru' => $g->id, 'tahun' => $f['tahun']]))->all(),
+                'petunjuk' => $alatList->isEmpty() ? 'Belum ada alat ajar untuk tahun ajaran ini. Tambahkan di Master Data → Alat Ajar.' : 'Klik nama guru untuk melihat dan mengunduh filenya.',
+            ];
+        }
+
+        $tabel['subjudul'] = 'Tahun Ajaran '.(TahunAjaran::find($f['tahun'])?->nama ?? '—').' · '.$alatList->count().' alat ajar';
+
+        return $this->kirim($request, $tabel, $f, 'alat', [
             'guruList' => User::where('role', 'guru')->orderBy('name')->pluck('name', 'id'),
         ]);
     }

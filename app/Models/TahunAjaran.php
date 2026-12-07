@@ -13,6 +13,8 @@ class TahunAjaran extends Model
 
     protected $fillable = ['nama', 'mulai', 'mulai_genap', 'selesai', 'aktif'];
 
+    protected $attributes = ['aktif' => false];
+
     protected function casts(): array
     {
         return ['mulai' => 'date', 'mulai_genap' => 'date', 'selesai' => 'date'];

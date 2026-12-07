@@ -46,9 +46,6 @@
                     <div><dt class="text-slate-500">Materi</dt><dd class="mt-0.5 whitespace-pre-line text-slate-800">{{ $j->materi }}</dd></div>
                     @if ($j->kegiatan)<div><dt class="text-slate-500">Kegiatan</dt><dd class="mt-0.5 whitespace-pre-line text-slate-800">{{ $j->kegiatan }}</dd></div>@endif
                     @if ($j->catatan)<div><dt class="text-slate-500">Catatan</dt><dd class="mt-0.5 whitespace-pre-line text-slate-800">{{ $j->catatan }}</dd></div>@endif
-                    @if ($j->indikator->isNotEmpty())
-                        <div><dt class="text-slate-500">Alat ajar</dt><dd class="mt-1 flex flex-wrap gap-1.5">@foreach ($j->indikator as $i)<span class="badge bg-slate-100 text-slate-700">{{ $i->nama }}</span>@endforeach</dd></div>
-                    @endif
                 </dl>
             @else
                 <p class="mt-3 text-sm text-slate-500">Jurnal untuk sesi ini belum diisi.</p>

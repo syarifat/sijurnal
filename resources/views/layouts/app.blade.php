@@ -8,6 +8,7 @@
             'Laporan' => [
                 ['Rekap Kehadiran', 'rekap.kehadiran', 'chart', 'rekap.kehadiran'],
                 ['Rekap Jurnal', 'rekap.jurnal', 'book', 'rekap.jurnal'],
+                ['Rekap Alat Ajar', 'rekap.alat-ajar', 'upload', 'rekap.alat-ajar'],
             ],
             'Master Data' => [
                 ['Tahun Ajaran', ['master.index', 'tahun'], 'calendar', ['tahun', 'naik-kelas.*']],
@@ -16,7 +17,7 @@
                 ['Data Guru', ['master.index', 'guru'], 'academic', 'guru'],
                 ['Data Mapel', ['master.index', 'mapel'], 'book', 'mapel'],
                 ['Jam Pelajaran', ['master.index', 'jam'], 'clock', 'jam'],
-                ['Indikator Alat Ajar', ['master.index', 'indikator'], 'list', 'indikator'],
+                ['Alat Ajar', ['master.index', 'alat'], 'list', ['alat', 'alat-ajar.salin']],
             ],
         ]
         : [
@@ -24,6 +25,7 @@
                 ['Dashboard', 'dashboard', 'home', 'dashboard'],
                 ['Isi Absensi', 'absensi.create', 'check', 'absensi.create'],
                 ['Jurnal Mengajar', 'jurnal.index', 'pencil', 'jurnal.*'],
+                ['Alat Ajar', 'alat-ajar.index', 'upload', 'alat-ajar.*'],
                 ['Riwayat Absensi', 'absensi.index', 'history', ['absensi.index', 'absensi.show', 'absensi.edit']],
             ],
         ];
