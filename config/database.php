@@ -64,6 +64,8 @@ return [
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => ($ca = env('MYSQL_ATTR_SSL_CA')) && ! str_starts_with($ca, '/') ? base_path($ca) : $ca,
                 Mysql::ATTR_SSL_VERIFY_SERVER_CERT => env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'),
+                // Gagal cepat bila DB tak terjangkau, bukan menggantung sampai batas waktu function Vercel (halaman kosong).
+                PDO::ATTR_TIMEOUT => (int) env('DB_TIMEOUT', 5),
             ], fn ($v) => $v !== null && $v !== '') : [],
         ],
 

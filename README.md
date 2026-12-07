@@ -75,5 +75,7 @@ Aset (`public/build`) dibangun **lokal** dan **di-commit** (tidak di `.gitignore
 
 4. Login `admin` / `password`, langsung ganti password (ikon kunci).
 
+Koneksi MySQL gagal setelah `DB_TIMEOUT` detik (default 5) bila VPS tidak terjangkau, jadi muncul halaman error, bukan halaman kosong. Cek Logs deployment di Vercel.
+
 Batasan Vercel: upload maks ±4,5 MB per request (import Excel lebih besar akan ditolak Vercel), cold start beberapa detik setelah lama tidak dipakai,
 dan repo runtime `vercel-php` sudah diarsipkan pemiliknya (Okt 2026), jadi tidak ada update lagi.
