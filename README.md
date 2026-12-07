@@ -40,7 +40,7 @@ php artisan test
 
 Konfigurasi: `vercel.json` (region `sin1`, runtime komunitas `vercel-php@0.9.0` / PHP 8.5), `api/index.php`, `.vercelignore`.
 Filesystem Vercel read-only, jadi (lewat `.env.production`) cache/view Laravel diarahkan ke `/tmp`, log ke stderr, session & cache di database.
-Aset (`public/build`) dibangun **lokal** lalu ikut diupload, Vercel tidak menjalankan npm.
+Aset (`public/build`) dibangun **lokal** dan **di-commit** (tidak di `.gitignore`), Vercel tidak menjalankan npm. Setiap kali tampilan berubah: `npm run build` lalu commit `public/build`.
 
 1. **MySQL di VPS** (MySQL 8; Vercel tidak menyediakan MySQL). Idealnya VPS di Singapura/Indonesia, karena setiap query berjalan dari Vercel `sin1` ke VPS.
    IP Vercel berubah-ubah (IP statis hanya di paket berbayar), jadi port MySQL harus terbuka ke internet. Karena itu user wajib TLS dan password kuat.
@@ -71,7 +71,7 @@ Aset (`public/build`) dibangun **lokal** lalu ikut diupload, Vercel tidak menjal
    `env` di `vercel.json` tidak dipakai karena sudah legacy di Vercel. File `database/certs/mysql-ca.pem` harus ada sebelum deploy.
    Membuat ulang `APP_KEY`: `php artisan key:generate --show`. Jangan ganti key setelah aplikasi dipakai, karena session lama jadi tidak valid.
 
-3. **Deploy**: `npm run deploy` (build aset lalu `vercel deploy --prod`; pertama kali akan diminta login & link project). Node project harus 22.x (sudah di `package.json` `engines`).
+3. **Deploy**: push ke GitHub (project Vercel terhubung ke repo), atau `npm run deploy` (build aset lalu `vercel deploy --prod`; pertama kali akan diminta login & link project). Node project harus 22.x (sudah di `package.json` `engines`).
 
 4. Login `admin` / `password`, langsung ganti password (ikon kunci).
 

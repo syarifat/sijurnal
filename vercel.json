@@ -4,7 +4,7 @@
     "regions": [
         "sin1"
     ],
-    "installCommand": "echo 'Aset dibangun lokal (npm run build) dan ikut diupload'",
+    "installCommand": "echo 'Aset public/build dibangun lokal dan di-commit'",
     "buildCommand": "echo 'public/build sudah ada'",
     "outputDirectory": "public",
     "functions": {
@@ -15,7 +15,7 @@
     },
     "routes": [
         {
-            "src": "/(index\\.php|\\.htaccess)",
+            "src": "/(.*\\.php|\\.htaccess)?",
             "dest": "/api/index.php"
         },
         {
