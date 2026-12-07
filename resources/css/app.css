@@ -1,0 +1,28 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --color-brand-50: oklch(0.97 0.02 166);
+    --color-brand-100: oklch(0.94 0.05 166);
+    --color-brand-500: oklch(0.65 0.14 166);
+    --color-brand-600: oklch(0.56 0.13 166);
+    --color-brand-700: oklch(0.48 0.11 166);
+    --color-brand-900: oklch(0.30 0.06 170);
+}
+
+@layer components {
+    .card { @apply rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70; }
+    .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:opacity-50; }
+    .btn-primary { @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700; }
+    .btn-light { @apply bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50; }
+    .btn-danger { @apply bg-white text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50; }
+    .btn-sm { @apply px-3 py-1.5 text-xs rounded-lg; }
+    .label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
+    .input { @apply block w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm ring-1 ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-brand-500 focus:outline-none; }
+    .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+    .th { @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
+    .td { @apply px-4 py-3 text-sm text-slate-700; }
+}

@@ -1,0 +1,1 @@
+@if (is_float($v) || (is_int($v) && str_starts_with($kolom, '%'))){{ number_format($v, 1, ',', '.') }}%@else{{ $v }}@endif
