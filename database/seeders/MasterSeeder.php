@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Kelas;
 use App\Models\Mapel;
 use App\Models\Siswa;
+use App\Models\TahunAjaran;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Random\Engine\Mt19937;
@@ -135,15 +136,16 @@ class MasterSeeder extends Seeder
 
     private function kelasDanSiswa(): void
     {
-        // Tahun ajaran mulai Juli: kelas X = angkatan tahun ini, XI = tahun lalu, XII = dua tahun lalu.
-        $tahunAjaran = now()->month >= 7 ? now()->year : now()->year - 1;
+        // Kelas X = angkatan tahun ajaran aktif, XI = tahun sebelumnya, XII = dua tahun sebelumnya.
+        $ta = TahunAjaran::aktif();
+        $tahunAjaran = $ta->mulai->year;
 
         foreach (['X' => 0, 'XI' => 1, 'XII' => 2] as $tingkat => $mundur) {
             $angkatan = ($tahunAjaran - $mundur) % 100;
             foreach (self::JURUSAN as $jurusan => $cfg) {
                 $urut = 0;
                 foreach ([1, 2] as $rombel) {
-                    $kelas = Kelas::firstOrCreate(['nama' => "{$tingkat} {$jurusan} {$rombel}"]);
+                    $kelas = Kelas::firstOrCreate(['tahun_ajaran_id' => $ta->id, 'nama' => "{$tingkat} {$jurusan} {$rombel}"]);
                     if ($terisi = $kelas->siswa()->count()) {
                         $urut += $terisi; // dijalankan ulang: kelas yang sudah berisi dilewati
 

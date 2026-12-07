@@ -35,7 +35,7 @@ class DashboardController extends Controller
                     }
                 }
             }
-            $data += ['peta' => $peta, 'kelasList' => Kelas::orderBy('nama')->get(), 'jamList' => JamPelajaran::orderBy('jam_ke')->get()];
+            $data += ['peta' => $peta, 'kelasList' => Kelas::aktif()->orderBy('nama')->get(), 'jamList' => JamPelajaran::orderBy('jam_ke')->get()];
 
             return view('dashboard.admin', $data);
         }

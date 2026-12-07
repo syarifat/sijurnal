@@ -7,14 +7,29 @@
 @endsection
 
 @section('content')
-<form method="GET" class="card mb-6 grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-5 xl:items-end">
+<form method="GET" class="card mb-6 grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-4 xl:items-end">
+    <div>
+        <label for="tahun" class="label">Tahun ajaran</label>
+        {{-- Daftar kelas mengikuti tahun ajaran, jadi pilihan kelas dikosongkan saat tahun diganti. --}}
+        <select id="tahun" name="tahun" class="input" onchange="if (this.form.kelas) this.form.kelas.value = ''">
+            @foreach ($tahunList as $id => $nama)<option value="{{ $id }}" @selected($f['tahun'] == $id)>{{ $nama }}</option>@endforeach
+        </select>
+    </div>
+    <div>
+        <label for="periode" class="label">Periode</label>
+        <select id="periode" name="periode" class="input">
+            @foreach (['' => 'Pilih tanggal', 'ganjil' => 'Semester Ganjil', 'genap' => 'Semester Genap', 'setahun' => 'Satu tahun ajaran'] as $v => $label)
+                <option value="{{ $v }}" @selected($f['periode'] === ($v ?: null))>{{ $label }}</option>
+            @endforeach
+        </select>
+    </div>
     <div>
         <label for="dari" class="label">Dari tanggal</label>
-        <input id="dari" type="date" name="dari" value="{{ $f['dari'] }}" class="input">
+        <input id="dari" type="date" name="dari" value="{{ $f['dari'] }}" class="input" onchange="this.form.periode.value = ''">
     </div>
     <div>
         <label for="sampai" class="label">Sampai tanggal</label>
-        <input id="sampai" type="date" name="sampai" value="{{ $f['sampai'] }}" class="input">
+        <input id="sampai" type="date" name="sampai" value="{{ $f['sampai'] }}" class="input" onchange="this.form.periode.value = ''">
         @error('sampai')<p class="mt-1.5 text-sm text-rose-600">{{ $message }}</p>@enderror
     </div>
     @if ($jenis === 'kehadiran')

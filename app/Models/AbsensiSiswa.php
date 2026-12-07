@@ -10,10 +10,21 @@ class AbsensiSiswa extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['siswa_id', 'status', 'keterangan'];
+    protected $fillable = ['siswa_id', 'kelas_id', 'status', 'keterangan'];
+
+    protected static function booted(): void
+    {
+        // Kelas siswa saat absen (snapshot); diisi otomatis bila pemanggil tidak menyertakannya.
+        static::creating(fn (self $d) => $d->kelas_id ??= Siswa::whereKey($d->siswa_id)->value('kelas_id'));
+    }
 
     public function siswa()
     {
         return $this->belongsTo(Siswa::class);
+    }
+
+    public function kelas()
+    {
+        return $this->belongsTo(Kelas::class);
     }
 }

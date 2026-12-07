@@ -4,6 +4,8 @@
 @section('actions')
     @if ($resource === 'siswa')
         <a href="{{ route('siswa.import') }}" class="btn btn-light">@include('partials.icon', ['name' => 'upload', 'class' => 'size-4']) Import Excel</a>
+    @elseif ($resource === 'tahun')
+        <a href="{{ route('naik-kelas.create') }}" class="btn btn-light">@include('partials.icon', ['name' => 'arrow-up', 'class' => 'size-4']) Naikkan Kelas</a>
     @endif
     <a href="{{ route('master.create', $resource) }}" class="btn btn-primary">@include('partials.icon', ['name' => 'plus', 'class' => 'size-4']) Tambah</a>
 @endsection
@@ -24,7 +26,7 @@
             <select name="filter" class="input sm:w-56" aria-label="Filter {{ $cfg['fields'][$cfg['filter']]['label'] }}" onchange="this.form.submit()">
                 <option value="">Semua {{ strtolower($cfg['fields'][$cfg['filter']]['label']) }}</option>
                 @foreach ($opsi[$cfg['filter']] as $id => $nama)
-                    <option value="{{ $id }}" @selected(request('filter') == $id)>{{ $nama }}</option>
+                    <option value="{{ $id }}" @selected($filter == $id)>{{ $nama }}</option>
                 @endforeach
             </select>
         @endisset
@@ -49,6 +51,7 @@
                             <td @class(['td', 'font-medium text-slate-900' => $loop->first])>
                                 @if (isset($opsi[$name])) {{ $opsi[$name][$v] ?? '—' }}
                                 @elseif (($f['type'] ?? '') === 'time') {{ substr($v, 0, 5) }}
+                                @elseif (($f['type'] ?? '') === 'date') {{ \Illuminate\Support\Carbon::parse($v)->translatedFormat('d M Y') }}
                                 @else {{ $v ?? '—' }}
                                 @endif
                             </td>

@@ -70,7 +70,7 @@ class ImportSiswaController extends Controller
         }
 
         $hasil = ['ditambah' => 0, 'diperbarui' => 0, 'sama' => 0, 'kelasBaru' => [], 'gagal' => []];
-        $kelasId = Kelas::pluck('id', 'nama')->all();
+        $kelasId = Kelas::aktif()->pluck('id', 'nama')->all(); // kelas baru otomatis masuk tahun ajaran aktif
 
         DB::transaction(function () use ($rows, &$hasil, &$kelasId) {
             foreach ($rows as $i => $row) {

@@ -29,6 +29,9 @@ Di server lain jalankan manual (aman diulang, tidak dobel): `php artisan db:seed
 - **Laporan (admin)**: rekap kehadiran per kelas/per siswa dan rekap jurnal per guru, export Excel dan cetak/PDF.
 - **Import siswa**: Data Siswa → Import Excel (.xlsx/.csv), ada template. NIS yang sudah ada diperbarui.
 - **Ganti password**: ikon kunci di bawah sidebar.
+- **Tahun ajaran**: satu tahun aktif (badge di sidebar); semester Ganjil/Genap dihitung dari tanggal. Ganti tahun: Tahun Ajaran →
+  Tambah (tidak aktif) → Naikkan Kelas (X→XI, XI→XII, XII lulus/nonaktif, tahun baru jadi aktif) → import siswa baru kelas X.
+  Rekap bisa difilter per tahun ajaran dan semester; riwayat tahun lalu tetap memakai kelas siswa saat absen.
 - **Proteksi bentrok**: kalau kelas yang sama (atau guru yang sama) sudah punya sesi di jam yang beririsan pada tanggal itu, muncul
   peringatan beserta nama guru pengisinya. Tetap bisa disimpan setelah konfirmasi (untuk team teaching).
 

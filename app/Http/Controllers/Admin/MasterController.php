@@ -8,13 +8,16 @@ use App\Models\JamPelajaran;
 use App\Models\Kelas;
 use App\Models\Mapel;
 use App\Models\Siswa;
+use App\Models\TahunAjaran;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 
 /**
  * CRUD semua master data dari satu konfigurasi, supaya tampilan dan perilaku seragam.
- * Field: label, type (text|number|time|password|select), rules ({id} = id baris saat edit), options (array atau model ber-kolom nama), default (nilai awal saat tambah).
+ * Field: label, type (text|number|time|date|password|select), rules ({id} = id baris saat edit, {kolom} = nilai kolom itu dari form),
+ * options (array, atau model: pakai Model::opsi() bila ada, kalau tidak kolom nama), default (nilai awal saat tambah; boleh callable).
+ * Resource: order ('-kolom' = menurun), filter (kolom select untuk saring daftar), filter_default (callable).
  */
 class MasterController extends Controller
 {
@@ -30,9 +33,21 @@ class MasterController extends Controller
             ],
         ],
         'kelas' => [
-            'title' => 'Data Kelas', 'model' => Kelas::class, 'order' => 'nama',
+            'title' => 'Data Kelas', 'model' => Kelas::class, 'order' => 'nama', 'filter' => 'tahun_ajaran_id', 'filter_default' => [TahunAjaran::class, 'idAktif'],
             'fields' => [
-                'nama' => ['label' => 'Nama Kelas', 'rules' => 'required|string|max:50|unique:kelas,nama,{id}', 'hint' => 'Contoh: X TKJ 1'],
+                'nama' => ['label' => 'Nama Kelas', 'rules' => 'required|string|max:50|unique:kelas,nama,{id},id,tahun_ajaran_id,{tahun_ajaran_id}', 'hint' => 'Contoh: X TKJ 1'],
+                'tahun_ajaran_id' => ['label' => 'Tahun Ajaran', 'type' => 'select', 'options' => TahunAjaran::class, 'default' => [TahunAjaran::class, 'idAktif'], 'rules' => 'required|exists:tahun_ajaran,id'],
+            ],
+        ],
+        'tahun' => [
+            'title' => 'Tahun Ajaran', 'model' => TahunAjaran::class, 'order' => '-mulai',
+            'fields' => [
+                'nama' => ['label' => 'Tahun Ajaran', 'rules' => 'required|regex:/^\d{4}\/\d{4}$/|unique:tahun_ajaran,nama,{id}', 'hint' => 'Contoh: 2027/2028'],
+                'mulai' => ['label' => 'Mulai Semester Ganjil', 'type' => 'date', 'rules' => 'required|date'],
+                'mulai_genap' => ['label' => 'Mulai Semester Genap', 'type' => 'date', 'rules' => 'required|date|after:mulai'],
+                'selesai' => ['label' => 'Selesai', 'type' => 'date', 'rules' => 'required|date|after:mulai_genap'],
+                'aktif' => ['label' => 'Status', 'type' => 'select', 'options' => [1 => 'Aktif', 0 => 'Tidak aktif'], 'default' => 0, 'rules' => 'required|boolean',
+                    'hint' => 'Hanya satu tahun ajaran aktif: kelas, isi absensi, dan import siswa memakai tahun aktif. Pindah ke tahun baru lewat tombol Naikkan Kelas.'],
             ],
         ],
         'guru' => [
@@ -71,6 +86,8 @@ class MasterController extends Controller
         $cfg = $this->config($resource);
         $q = $request->string('q')->trim()->toString();
         $textFields = array_keys(array_filter($cfg['fields'], fn ($f) => ($f['type'] ?? 'text') === 'text'));
+        // Tanpa ?filter pakai filter_default (mis. kelas tahun ajaran aktif); ?filter= kosong berarti semua.
+        $filter = isset($cfg['filter']) ? ($request->has('filter') ? $request->input('filter') : (isset($cfg['filter_default']) ? ($cfg['filter_default'])() : null)) : null;
 
         $rows = $this->query($cfg)
             ->when($q !== '', fn ($query) => $query->where(function ($w) use ($textFields, $q) {
@@ -78,12 +95,12 @@ class MasterController extends Controller
                     $w->orWhere($f, 'like', "%{$q}%");
                 }
             }))
-            ->when(isset($cfg['filter']) && $request->filled('filter'), fn ($query) => $query->where($cfg['filter'], $request->integer('filter')))
-            ->orderBy($cfg['order'])
+            ->when(filled($filter), fn ($query) => $query->where($cfg['filter'], (int) $filter))
+            ->orderBy(ltrim($cfg['order'], '-'), str_starts_with($cfg['order'], '-') ? 'desc' : 'asc')
             ->paginate(20)
             ->withQueryString();
 
-        return view('master.index', compact('resource', 'cfg', 'rows', 'q'));
+        return view('master.index', compact('resource', 'cfg', 'rows', 'q', 'filter'));
     }
 
     public function create(string $resource)
@@ -133,7 +150,11 @@ class MasterController extends Controller
     /** Opsi select: array apa adanya, atau model dipetakan id => nama. */
     public static function options(array $field): array
     {
-        return is_array($field['options']) ? $field['options'] : $field['options']::orderBy('nama')->pluck('nama', 'id')->all();
+        return match (true) {
+            is_array($field['options']) => $field['options'],
+            method_exists($field['options'], 'opsi') => $field['options']::opsi(),
+            default => $field['options']::orderBy('nama')->pluck('nama', 'id')->all(),
+        };
     }
 
     private function config(string $resource): array
@@ -151,7 +172,8 @@ class MasterController extends Controller
         $rules = [];
         $labels = [];
         foreach ($cfg['fields'] as $name => $f) {
-            $rule = str_replace('{id}', (string) ($id ?? 'NULL'), $f['rules']);
+            // {id} = baris yang diedit; {kolom} = nilai kolom lain dari form (selalu angka, aman disisipkan ke aturan).
+            $rule = preg_replace_callback('/\{([a-z_]+)\}/', fn ($m) => $m[1] === 'id' ? (string) ($id ?? 'NULL') : (string) $request->integer($m[1]), $f['rules']);
             if ($id && ($f['type'] ?? null) === 'password') {
                 $rule = str_replace('required', 'nullable', $rule);
             }

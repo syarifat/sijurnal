@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\Admin\ImportSiswaController;
+use App\Http\Controllers\Admin\KenaikanKelasController;
 use App\Http\Controllers\Admin\MasterController;
 use App\Http\Controllers\Admin\RekapController;
 use App\Http\Controllers\AuthController;
@@ -41,6 +42,9 @@ Route::middleware('auth')->group(function () {
         Route::get('siswa/import', [ImportSiswaController::class, 'create'])->name('siswa.import');
         Route::get('siswa/import/template', [ImportSiswaController::class, 'template'])->name('siswa.import.template');
         Route::post('siswa/import', [ImportSiswaController::class, 'store'])->name('siswa.import.store');
+
+        Route::get('naik-kelas', [KenaikanKelasController::class, 'create'])->name('naik-kelas.create');
+        Route::post('naik-kelas', [KenaikanKelasController::class, 'store'])->name('naik-kelas.store');
 
         Route::get('rekap/kehadiran', [RekapController::class, 'kehadiran'])->name('rekap.kehadiran');
         Route::get('rekap/jurnal', [RekapController::class, 'jurnal'])->name('rekap.jurnal');

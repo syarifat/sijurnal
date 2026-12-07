@@ -10,6 +10,7 @@
                 ['Rekap Jurnal', 'rekap.jurnal', 'book', 'rekap.jurnal'],
             ],
             'Master Data' => [
+                ['Tahun Ajaran', ['master.index', 'tahun'], 'calendar', ['tahun', 'naik-kelas.*']],
                 ['Data Siswa', ['master.index', 'siswa'], 'users', ['siswa', 'siswa.import*']],
                 ['Data Kelas', ['master.index', 'kelas'], 'building', 'kelas'],
                 ['Data Guru', ['master.index', 'guru'], 'academic', 'guru'],
@@ -48,6 +49,9 @@
                 <p class="text-xs text-brand-100/70">Absensi &amp; Jurnal Mengajar</p>
             </div>
         </div>
+        @if ($ta = \App\Models\TahunAjaran::aktif())
+            <p class="mx-6 rounded-lg bg-white/5 px-3 py-2 text-xs text-brand-100/80">TA {{ $ta->nama }} · Semester {{ \App\Models\TahunAjaran::SEMESTER[$ta->semester()] }}</p>
+        @endif
         <nav class="flex-1 space-y-6 overflow-y-auto px-4 py-4">
             @foreach ($menu as $grup => $items)
                 <div>

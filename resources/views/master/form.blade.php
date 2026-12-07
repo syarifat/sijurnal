@@ -9,7 +9,14 @@
         @foreach ($cfg['fields'] as $name => $f)
             @php
                 $type = $f['type'] ?? 'text';
-                $value = old($name, $type === 'password' ? '' : ($type === 'time' ? substr((string) $row?->$name, 0, 5) : ($row ? $row->$name : ($f['default'] ?? null))));
+                $default = $f['default'] ?? null;
+                $value = old($name, match (true) {
+                    $type === 'password' => '',
+                    ! $row => is_array($default) ? $default() : $default,
+                    $type === 'time' => substr((string) $row->$name, 0, 5),
+                    $type === 'date' => substr((string) $row->$name, 0, 10),
+                    default => $row->$name,
+                });
                 $wajib = str_contains($f['rules'], 'required') && ! ($row && $type === 'password');
             @endphp
             <div>

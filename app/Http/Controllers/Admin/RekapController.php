@@ -8,6 +8,7 @@ use App\Models\AbsensiSiswa;
 use App\Models\Kelas;
 use App\Models\Mapel;
 use App\Models\Siswa;
+use App\Models\TahunAjaran;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -34,11 +35,11 @@ class RekapController extends Controller
 
         if ($f['kelas']) {
             $kelas = Kelas::findOrFail($f['kelas']);
-            $siswa = Siswa::where('kelas_id', $kelas->id)->orderBy('nama')->get();
-            $hitung = $this->hitungStatus('absensi_siswa.siswa_id', $periode, fn ($q) => $q->where('siswa.kelas_id', $kelas->id));
-
-            // Siswa nonaktif hanya tampil bila punya absen di periode ini.
-            $siswa = $siswa->filter(fn ($s) => $s->aktif || isset($hitung[$s->id]));
+            // Dihitung dari kelas saat absen (bukan kelas siswa sekarang), jadi kelas tahun lalu tetap benar.
+            $hitung = $this->hitungStatus('absensi_siswa.siswa_id', $periode, fn ($q) => $q->where('absensi_siswa.kelas_id', $kelas->id));
+            // Anggota aktif kelas ini + siapa pun yang punya absen di kelas ini pada periode (pindahan, nonaktif, sudah naik kelas).
+            $siswa = Siswa::where(fn ($q) => $q->where('kelas_id', $kelas->id)->where('aktif', true))
+                ->orWhereIn('id', array_keys($hitung))->orderBy('nama')->get();
             $baris = $siswa->values()->map(fn ($s, $i) => [$i + 1, $s->nis, $s->nama, ...$this->kolomStatus($hitung[$s->id] ?? [])]);
             $tabel = [
                 'judul' => "Rekap Kehadiran {$kelas->nama}",
@@ -47,8 +48,8 @@ class RekapController extends Controller
                 'kembali' => route('rekap.kehadiran', collect($f)->except('kelas')->filter()->all()),
             ];
         } else {
-            $kelasList = Kelas::orderBy('nama')->get();
-            $hitung = $this->hitungStatus('siswa.kelas_id', $periode);
+            $kelasList = Kelas::where('tahun_ajaran_id', $f['tahun'])->orderBy('nama')->get();
+            $hitung = $this->hitungStatus('absensi_siswa.kelas_id', $periode);
             $sesi = DB::table('absensi_kelas')->join('absensi', 'absensi.id', '=', 'absensi_kelas.absensi_id')
                 ->tap($periode)->selectRaw('absensi_kelas.kelas_id, count(*) as total')->groupBy('absensi_kelas.kelas_id')
                 ->pluck('total', 'kelas_id');
@@ -65,7 +66,7 @@ class RekapController extends Controller
         $tabel['subjudul'] = $this->labelPeriode($f).' · '.$mapel;
 
         return $this->kirim($request, $tabel, $f, 'kehadiran', [
-            'kelasList' => Kelas::orderBy('nama')->pluck('nama', 'id'),
+            'kelasList' => Kelas::where('tahun_ajaran_id', $f['tahun'])->orderBy('nama')->pluck('nama', 'id'),
             'mapelList' => Mapel::orderBy('nama')->pluck('nama', 'id'),
         ]);
     }
@@ -118,17 +119,29 @@ class RekapController extends Controller
         ]);
     }
 
-    /** Filter periode (default: awal bulan ini s.d. hari ini) + filter tambahan. */
+    /**
+     * Filter tahun ajaran (default aktif) + periode: semester ganjil/genap/setahun dari tanggal tahun ajaran,
+     * atau tanggal bebas (default awal bulan ini s.d. hari ini) + filter tambahan.
+     */
     private function filter(Request $request, array $rules): array
     {
         $f = $request->validate($rules + [
+            'tahun' => 'nullable|integer|exists:tahun_ajaran,id',
+            'periode' => 'nullable|in:ganjil,genap,setahun',
             'dari' => 'nullable|date',
             'sampai' => 'nullable|date|after_or_equal:dari',
         ], [], ['dari' => 'tanggal awal', 'sampai' => 'tanggal akhir']);
 
+        $ta = isset($f['tahun']) ? TahunAjaran::find($f['tahun']) : TahunAjaran::aktif();
+        [$dari, $sampai] = ($f['periode'] ?? null) && $ta
+            ? $ta->rentang($f['periode'])
+            : [$f['dari'] ?? today()->startOfMonth()->toDateString(), $f['sampai'] ?? today()->toDateString()];
+
         return array_merge(array_fill_keys(array_keys($rules), null), $f, [
-            'dari' => $f['dari'] ?? today()->startOfMonth()->toDateString(),
-            'sampai' => $f['sampai'] ?? today()->toDateString(),
+            'tahun' => $ta?->id,
+            'periode' => $ta ? ($f['periode'] ?? null) : null,
+            'dari' => $dari,
+            'sampai' => $sampai,
         ]);
     }
 
@@ -145,7 +158,6 @@ class RekapController extends Controller
     {
         return AbsensiSiswa::query()
             ->join('absensi', 'absensi.id', '=', 'absensi_siswa.absensi_id')
-            ->join('siswa', 'siswa.id', '=', 'absensi_siswa.siswa_id')
             ->tap($periode)
             ->when($extra, $extra)
             ->selectRaw("{$kunci} as kunci, absensi_siswa.status, count(*) as total")
@@ -167,7 +179,13 @@ class RekapController extends Controller
 
     private function labelPeriode(array $f): string
     {
-        return Carbon::parse($f['dari'])->translatedFormat('d M Y').' – '.Carbon::parse($f['sampai'])->translatedFormat('d M Y');
+        $tanggal = Carbon::parse($f['dari'])->translatedFormat('d M Y').' – '.Carbon::parse($f['sampai'])->translatedFormat('d M Y');
+        if (! $f['periode']) {
+            return $tanggal;
+        }
+        $ta = TahunAjaran::find($f['tahun'])->nama;
+
+        return ($f['periode'] === 'setahun' ? "Tahun Ajaran {$ta}" : 'Semester '.TahunAjaran::SEMESTER[$f['periode']]." {$ta}")." ({$tanggal})";
     }
 
     private function kirim(Request $request, array $tabel, array $f, string $jenis, array $opsi)
@@ -175,7 +193,7 @@ class RekapController extends Controller
         return match ($request->query('format')) {
             'xlsx' => $this->excel($tabel, $f),
             'cetak' => view('rekap.cetak', compact('tabel')),
-            default => view('rekap.index', compact('tabel', 'f', 'jenis') + $opsi),
+            default => view('rekap.index', compact('tabel', 'f', 'jenis') + $opsi + ['tahunList' => TahunAjaran::opsi()]),
         };
     }
 

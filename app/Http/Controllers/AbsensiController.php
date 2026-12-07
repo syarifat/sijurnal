@@ -7,6 +7,7 @@ use App\Models\JamPelajaran;
 use App\Models\Kelas;
 use App\Models\Mapel;
 use App\Models\Siswa;
+use App\Models\TahunAjaran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -28,7 +29,7 @@ class AbsensiController extends Controller
             ->latest('tanggal')->orderByDesc('jam_dari')
             ->paginate(20)->withQueryString();
 
-        return view('absensi.index', ['rows' => $rows, 'kelasList' => Kelas::orderBy('nama')->pluck('nama', 'id')]);
+        return view('absensi.index', ['rows' => $rows, 'kelasList' => Kelas::opsi()]);
     }
 
     /**
@@ -65,13 +66,14 @@ class AbsensiController extends Controller
             return back()->withInput()->with('error', 'Ada sesi lain di jam yang sama. Periksa peringatan lalu centang konfirmasi jika memang benar.');
         }
 
-        $siswaIds = Siswa::where('aktif', true)->whereIn('kelas_id', $sesi['kelas'])->pluck('id');
+        $kelasSiswa = Siswa::where('aktif', true)->whereIn('kelas_id', $sesi['kelas'])->pluck('kelas_id', 'id');
 
-        $absensi = DB::transaction(function () use ($sesi, $guruId, $siswaIds) {
+        $absensi = DB::transaction(function () use ($sesi, $guruId, $kelasSiswa) {
             $absensi = Absensi::create(['guru_id' => $guruId] + collect($sesi)->only(['mapel_id', 'tanggal', 'jam_dari', 'jam_sampai'])->all());
             $absensi->kelas()->attach($sesi['kelas']);
-            $absensi->detail()->createMany($siswaIds->map(fn ($id) => [
+            $absensi->detail()->createMany($kelasSiswa->map(fn ($kelasId, $id) => [
                 'siswa_id' => $id,
+                'kelas_id' => $kelasId, // kelas saat absen, untuk rekap setelah naik kelas
                 'status' => $sesi['status'][$id] ?? 'hadir',
                 'keterangan' => $sesi['keterangan'][$id] ?? null,
             ]));
@@ -137,7 +139,7 @@ class AbsensiController extends Controller
     {
         return [
             'kelas' => 'required|array|min:1',
-            'kelas.*' => 'integer|exists:kelas,id',
+            'kelas.*' => ['integer', Rule::exists('kelas', 'id')->where('tahun_ajaran_id', TahunAjaran::idAktif())],
             'mapel_id' => 'required|integer|exists:mapel,id',
             'tanggal' => 'required|date|before_or_equal:today',
             'jam_dari' => 'required|integer|exists:jam_pelajaran,jam_ke',
@@ -165,7 +167,7 @@ class AbsensiController extends Controller
     private function formData(): array
     {
         return [
-            'kelasList' => Kelas::orderBy('nama')->pluck('nama', 'id'),
+            'kelasList' => Kelas::aktif()->orderBy('nama')->pluck('nama', 'id'),
             'mapelList' => Mapel::orderBy('nama')->pluck('nama', 'id'),
             'jamList' => JamPelajaran::orderBy('jam_ke')->get(),
         ];
