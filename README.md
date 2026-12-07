@@ -63,6 +63,10 @@ Aset (`public/build`) dibangun **lokal** dan **di-commit** (tidak di `.gitignore
      MYSQL_ATTR_SSL_CA=database/certs/mysql-ca.pem MYSQL_ATTR_SSL_VERIFY_SERVER_CERT=false php artisan migrate --seed --force
    ```
 
+   **MySQL di Docker** (seperti VPS saat ini, container `satria_db`): `DB_PORT` = port host yang di-publish (`3307->3306` berarti `3307`),
+   CA ada di container: `docker exec satria_db cat /var/lib/mysql/ca.pem`. Bisa juga diambil dari luar karena ikut terkirim saat handshake TLS:
+   `echo | openssl s_client -starttls mysql -connect IP-VPS:3307 -showcerts` (sertifikat kedua). `bind-address`/`ufw` di host tidak berpengaruh untuk port Docker.
+
    `MYSQL_ATTR_SSL_VERIFY_SERVER_CERT=false` dibutuhkan karena sertifikat bawaan MySQL self-signed dan namanya tidak cocok dengan host.
    Koneksi tetap terenkripsi, tapi identitas server tidak diverifikasi. Untuk verifikasi penuh, pasang sertifikat ber-hostname (mis. Let's Encrypt) di MySQL lalu set `true`.
 
