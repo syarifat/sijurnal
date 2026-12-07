@@ -35,7 +35,7 @@ Aturan pakai ada di `agent.md`. Setiap item yang selesai juga dicatat di `histor
 - [ ] **D3.** Foto kegiatan di jurnal.
 - [ ] **D4.** Deploy: repo git, backup database terjadwal, HTTPS.
 - [ ] **D5.** Riwayat edit absensi per perubahan (sekarang hanya editor terakhir).
-- [~] **D6. Deploy ke Vercel (region Singapura `sin1`).** Runtime komunitas vercel-php, database MySQL eksternal. `[?]` penyedia database (harus region Singapura).
+- [~] **D6. Deploy ke Vercel (region Singapura `sin1`).** Runtime komunitas vercel-php, database MySQL di VPS user (TLS wajib, keputusan user 2026-12-07). Sisa: setup VPS + deploy oleh user (langkah di README).
 
 ## E. Dokumen
 

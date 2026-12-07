@@ -42,15 +42,33 @@ Konfigurasi: `vercel.json` (region `sin1`, runtime komunitas `vercel-php@0.9.0` 
 Filesystem Vercel read-only, jadi cache/view Laravel diarahkan ke `/tmp`, log ke stderr, session & cache di database.
 Aset (`public/build`) dibangun **lokal** lalu ikut diupload, Vercel tidak menjalankan npm.
 
-1. **Database MySQL di region Singapura** (Vercel tidak menyediakan MySQL), mis. TiDB Cloud Serverless / Aiven / DigitalOcean di `ap-southeast-1` / SGP. Migrasi dari laptop, wajib `APP_ENV=production` supaya data demo tidak ikut:
+1. **MySQL di VPS** (MySQL 8; Vercel tidak menyediakan MySQL). Idealnya VPS di Singapura/Indonesia, karena setiap query berjalan dari Vercel `sin1` ke VPS.
+   IP Vercel berubah-ubah (IP statis hanya di paket berbayar), jadi port MySQL harus terbuka ke internet. Karena itu user wajib TLS dan password kuat.
 
    ```bash
-   APP_ENV=production DB_HOST=... DB_PORT=... DB_DATABASE=... DB_USERNAME=... DB_PASSWORD=... MYSQL_ATTR_SSL_CA=/etc/ssl/cert.pem php artisan migrate --seed --force
+   # di VPS
+   sudo mysql -e "SHOW VARIABLES LIKE 'have_ssl'"       # harus YES (MariaDB: pasang sertifikat sendiri)
+   # /etc/mysql/mysql.conf.d/mysqld.cnf -> bind-address = 0.0.0.0, lalu: sudo systemctl restart mysql
+   sudo ufw allow 3306/tcp                              # plus firewall panel penyedia VPS bila ada
+   sudo mysql -e "CREATE DATABASE sijurnal CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+     CREATE USER 'sijurnal'@'%' IDENTIFIED BY 'GANTI-password-panjang-acak' REQUIRE SSL;
+     GRANT ALL PRIVILEGES ON sijurnal.* TO 'sijurnal'@'%';"
    ```
 
+   ```bash
+   # di laptop, folder project: ambil sertifikat CA MySQL (publik, aman diupload)
+   mkdir -p database/certs && ssh user@IP-VPS 'sudo cat /var/lib/mysql/ca.pem' > database/certs/mysql-ca.pem
+   # migrasi + akun admin; wajib APP_ENV=production supaya data demo tidak ikut
+   APP_ENV=production DB_HOST=IP-VPS DB_PORT=3306 DB_DATABASE=sijurnal DB_USERNAME=sijurnal DB_PASSWORD='...' \
+     MYSQL_ATTR_SSL_CA=database/certs/mysql-ca.pem MYSQL_ATTR_SSL_VERIFY_SERVER_CERT=false php artisan migrate --seed --force
+   ```
+
+   `MYSQL_ATTR_SSL_VERIFY_SERVER_CERT=false` dibutuhkan karena sertifikat bawaan MySQL self-signed dan namanya tidak cocok dengan host.
+   Koneksi tetap terenkripsi, tapi identitas server tidak diverifikasi. Untuk verifikasi penuh, pasang sertifikat ber-hostname (mis. Let's Encrypt) di MySQL lalu set `true`.
+
 2. **Environment variable** di Vercel (Project → Settings → Environment Variables, Production):
-   `APP_KEY` (dari `php artisan key:generate --show`), `APP_URL` (https://domain-kamu), `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`,
-   dan bila database wajib TLS: `MYSQL_ATTR_SSL_CA=/etc/pki/tls/certs/ca-bundle.crt`. Variabel lain sudah ada di `vercel.json`.
+   `APP_KEY` (dari `php artisan key:generate --show`), `APP_URL` (https://domain-kamu), `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`.
+   Variabel lain (termasuk TLS ke `database/certs/mysql-ca.pem`) sudah ada di `vercel.json`, jadi file CA itu harus ada sebelum deploy.
 
 3. **Deploy**: `npm run deploy` (build aset lalu `vercel deploy --prod`; pertama kali akan diminta login & link project). Node project harus 22.x (sudah di `package.json` `engines`).
 

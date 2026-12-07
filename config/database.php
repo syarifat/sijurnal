@@ -59,9 +59,12 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // CA boleh path relatif dari root project (mis. database/certs/mysql-ca.pem, ikut terupload ke Vercel).
+            // VERIFY_SERVER_CERT=false untuk sertifikat bawaan MySQL di VPS (self-signed, nama tidak cocok host): tetap terenkripsi.
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+                Mysql::ATTR_SSL_CA => ($ca = env('MYSQL_ATTR_SSL_CA')) && ! str_starts_with($ca, '/') ? base_path($ca) : $ca,
+                Mysql::ATTR_SSL_VERIFY_SERVER_CERT => env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'),
+            ], fn ($v) => $v !== null && $v !== '') : [],
         ],
 
         'mariadb' => [
