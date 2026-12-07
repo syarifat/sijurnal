@@ -39,7 +39,7 @@ php artisan test
 ## Deploy ke Vercel (region Singapura)
 
 Konfigurasi: `vercel.json` (region `sin1`, runtime komunitas `vercel-php@0.9.0` / PHP 8.5), `api/index.php`, `.vercelignore`.
-Filesystem Vercel read-only, jadi cache/view Laravel diarahkan ke `/tmp`, log ke stderr, session & cache di database.
+Filesystem Vercel read-only, jadi (lewat `.env.production`) cache/view Laravel diarahkan ke `/tmp`, log ke stderr, session & cache di database.
 Aset (`public/build`) dibangun **lokal** lalu ikut diupload, Vercel tidak menjalankan npm.
 
 1. **MySQL di VPS** (MySQL 8; Vercel tidak menyediakan MySQL). Idealnya VPS di Singapura/Indonesia, karena setiap query berjalan dari Vercel `sin1` ke VPS.
@@ -66,9 +66,10 @@ Aset (`public/build`) dibangun **lokal** lalu ikut diupload, Vercel tidak menjal
    `MYSQL_ATTR_SSL_VERIFY_SERVER_CERT=false` dibutuhkan karena sertifikat bawaan MySQL self-signed dan namanya tidak cocok dengan host.
    Koneksi tetap terenkripsi, tapi identitas server tidak diverifikasi. Untuk verifikasi penuh, pasang sertifikat ber-hostname (mis. Let's Encrypt) di MySQL lalu set `true`.
 
-2. **Environment variable** di Vercel (Project → Settings → Environment Variables, Production):
-   `APP_KEY` (dari `php artisan key:generate --show`), `APP_URL` (https://domain-kamu), `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`.
-   Variabel lain (termasuk TLS ke `database/certs/mysql-ca.pem`) sudah ada di `vercel.json`, jadi file CA itu harus ada sebelum deploy.
+2. **Environment variable**: semua ada di `.env.production` (tidak ikut terupload/ter-commit). Isi nilai `GANTI-...`,
+   lalu di Vercel buka Project → Settings → Environment Variables → Import .env, environment Production.
+   `env` di `vercel.json` tidak dipakai karena sudah legacy di Vercel. File `database/certs/mysql-ca.pem` harus ada sebelum deploy.
+   Membuat ulang `APP_KEY`: `php artisan key:generate --show`. Jangan ganti key setelah aplikasi dipakai, karena session lama jadi tidak valid.
 
 3. **Deploy**: `npm run deploy` (build aset lalu `vercel deploy --prod`; pertama kali akan diminta login & link project). Node project harus 22.x (sudah di `package.json` `engines`).
 

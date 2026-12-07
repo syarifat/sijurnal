@@ -25,26 +25,5 @@
             "src": "/(.*)",
             "dest": "/api/index.php"
         }
-    ],
-    "env": {
-        "APP_NAME": "SiJurnal",
-        "APP_ENV": "production",
-        "APP_DEBUG": "false",
-        "APP_LOCALE": "id",
-        "APP_TIMEZONE": "Asia/Jakarta",
-        "APP_CONFIG_CACHE": "/tmp/config.php",
-        "APP_EVENTS_CACHE": "/tmp/events.php",
-        "APP_PACKAGES_CACHE": "/tmp/packages.php",
-        "APP_ROUTES_CACHE": "/tmp/routes.php",
-        "APP_SERVICES_CACHE": "/tmp/services.php",
-        "VIEW_COMPILED_PATH": "/tmp/views",
-        "LOG_CHANNEL": "stderr",
-        "DB_CONNECTION": "mysql",
-        "MYSQL_ATTR_SSL_CA": "database/certs/mysql-ca.pem",
-        "MYSQL_ATTR_SSL_VERIFY_SERVER_CERT": "false",
-        "SESSION_DRIVER": "database",
-        "SESSION_SECURE_COOKIE": "true",
-        "CACHE_STORE": "database",
-        "QUEUE_CONNECTION": "sync"
-    }
+    ]
 }
