@@ -14,8 +14,10 @@ composer install && npm install && npm run build
 php artisan migrate --seed
 ```
 
-Seeder membuat akun admin, jam pelajaran 1–10, dan indikator alat ajar default. Di `APP_ENV=local` juga ada data demo
-(kelas, siswa, mapel, akun guru). Username dan password awal ada di `database/seeders/DatabaseSeeder.php` dan `DemoSeeder.php`.
+Seeder membuat akun admin, jam pelajaran 1–10, dan indikator alat ajar default. Di `APP_ENV=local` juga dijalankan
+`MasterSeeder`: master data contoh yang realistis (4 jurusan TKJ/RPL/DKV/AKL, 24 rombel, ±800 siswa, 38 guru, 20 mapel Kurikulum Merdeka).
+Semua akun berpassword `password`. Username guru ASN = NIP 18 digit, guru honorer = `nama_belakang` (mis. `anisa_rahmawati`), lihat menu Data Guru.
+Di server lain jalankan manual (aman diulang, tidak dobel): `php artisan db:seed --class=MasterSeeder --force`.
 **Ganti password admin setelah deploy.**
 
 ## Alur
